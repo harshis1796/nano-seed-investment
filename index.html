@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Nano Seed Investment (NSI) — Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    html,body{height:100%}
+    body{font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial}
+    :root{--brand:#0bb16a;--brand-dark:#0a8f52}
+    .glass{backdrop-filter: blur(6px); background: rgba(255,255,255,0.66);}
+    .round-card{border-radius:1rem}
+    .tab-active{background:linear-gradient(90deg,var(--brand),var(--brand-dark)); color:white}
+    .small-muted{font-size:0.85rem;color:#6b7280}
+  </style>
+</head>
+<body class="bg-gradient-to-br from-[#eafdf3] to-[#e9f6ff] min-h-screen flex items-start justify-center p-6">
+  <div id="app" class="w-full max-w-4xl">
+    <!-- header -->
+    <header class="flex items-center justify-between mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-[#064b2f]">Nano Seed Investment (NSI)</h1>
+        <p class="small-muted">Small change. Smart growth — PhonePe style simulation</p>
+      </div>
+      <div class="flex items-center space-x-4">
+        <div class="text-right">
+          <div id="welcome" class="font-medium">Welcome</div>
+          <div id="smallTag" class="small-muted">Not signed in</div>
+        </div>
+        <button id="signBtn" class="px-4 py-2 bg-white rounded-lg shadow">Sign in</button>
+      </div>
+    </header>
+
+    <!-- app container -->
+    <main class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- left column: actions -->
+      <section class="col-span-1 glass p-4 round-card shadow">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <div class="text-sm small-muted">Wallet balance</div>
+            <div id="bankBalance" class="text-2xl font-semibold text-[#0b8457]">₹0.00</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm small-muted">Saved spare change</div>
+            <div id="savingsTotal" class="text-xl font-semibold text-[#0b8457]">₹0.00</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <button class="action-btn p-3 rounded-lg shadow bg-white" data-action="to-mobile">
+            <div class="text-sm font-medium">To mobile number</div>
+            <div class="small-muted">Send by UPI</div>
+          </button>
+          <button class="action-btn p-3 rounded-lg shadow bg-white" data-action="to-bank">
+            <div class="text-sm font-medium">To bank account</div>
+            <div class="small-muted">NEFT/IMPS (simulated)</div>
+          </button>
+          <button class="action-btn p-3 rounded-lg shadow bg-white" data-action="to-self">
+            <div class="text-sm font-medium">To self account</div>
+            <div class="small-muted">Add money</div>
+          </button>
+          <button id="checkBalanceBtn" class="p-3 rounded-lg shadow bg-white">
+            <div class="text-sm font-medium">Check balance</div>
+            <div class="small-muted">Quick view</div>
+          </button>
+        </div>
+
+        <hr class="my-3" />
+
+        <!-- Quick Pay Section -->
+        <div class="mb-4 p-4 bg-white rounded-lg shadow border border-green-200">
+          <h3 class="font-semibold text-green-800 mb-3">💸 Quick Pay</h3>
+          <label class="block text-sm small-muted mb-2">Simulate a UPI payment</label>
+          <div class="flex items-center space-x-2 mb-3">
+            <input id="quickAmount" type="number" min="1" placeholder="Enter amount (e.g., 243)" class="flex-1 p-3 rounded-lg border border-green-300" />
+            <select id="roundTo" class="p-3 rounded-lg border border-green-300">
+              <option value="10">Round to ₹10</option>
+              <option value="50">Round to ₹50</option>
+            </select>
+          </div>
+          <button id="payNow" class="w-full bg-green-600 text-white p-3 rounded-lg shadow hover:bg-green-700 font-semibold">Pay Now & Save Change</button>
+          <p class="text-xs small-muted mt-2 text-center">Payment will round up and save spare change to your NSI Wallet</p>
+        </div>
+
+        <!-- Pay from Spare Change Button -->
+        <div id="payFromSpareContainer" class="mb-4 p-4 bg-gradient-to-r from-green-500 to-green-600 rounded-lg shadow">
+          <h3 class="font-semibold text-white mb-2">💰 Pay from Spare Change</h3>
+          <button id="payFromSpareBtn" class="w-full bg-white text-green-600 p-3 rounded-lg shadow hover:bg-green-50 font-bold">
+            Pay ₹100 from NSI Savings
+          </button>
+          <p class="text-xs text-green-100 mt-2 text-center">Use your accumulated spare change to make payments</p>
+        </div>
+
+        <div class="mt-4">
+          <h4 class="text-sm font-semibold">NSI Investment Wallet</h4>
+          <p class="small-muted">Balance + simulated returns</p>
+          <div class="mt-2 p-3 bg-white rounded-lg shadow">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="small-muted text-xs">Principal (spare change)</div>
+                <div id="principal" class="font-semibold">₹0.00</div>
+              </div>
+              <div>
+                <div class="small-muted text-xs">Estimated returns</div>
+                <div id="returns" class="font-semibold text-green-600">₹0.00</div>
+              </div>
+            </div>
+            <div class="mt-3 small-muted text-xs">Simulated annual return: <span id="apyDisplay">5%</span> (compounded daily)</div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- right column: tabs + content (takes two columns) -->
+      <section class="col-span-2">
+        <div class="glass p-4 round-card shadow">
+          <!-- tab bar -->
+          <div class="flex items-center gap-2 mb-4">
+            <button class="tab px-4 py-2 rounded-md text-sm font-medium tab-active" data-tab="dashboard">Dashboard</button>
+            <button class="tab px-4 py-2 rounded-md text-sm font-medium" data-tab="history">Transactions</button>
+            <button class="tab px-4 py-2 rounded-md text-sm font-medium" data-tab="invest">NSI Investments</button>
+            <button class="tab px-4 py-2 rounded-md text-sm font-medium" data-tab="profile">Profile</button>
+          </div>
+
+          <!-- tab content -->
+          <div id="tabContents">
+            <!-- Dashboard -->
+            <div data-content="dashboard">
+              <div class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1 p-4 bg-white round-card shadow">
+                  <h3 class="font-semibold">NSI Overview</h3>
+                  <div class="mt-3 grid grid-cols-3 gap-3">
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                      <div class="text-xs small-muted">Total payments</div>
+                      <div id="totalPaymentsCount" class="font-bold text-xl">0</div>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                      <div class="text-xs small-muted">Total saved (principal)</div>
+                      <div id="principalCount" class="font-bold text-xl">₹0.00</div>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                      <div class="text-xs small-muted">Total value (principal + returns)</div>
+                      <div id="totalValue" class="font-bold text-xl text-green-700">₹0.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="w-full md:w-96 p-4 bg-white round-card shadow">
+                  <h3 class="font-semibold">NSI Savings chart</h3>
+                  <canvas id="savingsChart" class="mt-3"></canvas>
+                </div>
+              </div>
+
+              <div class="mt-4 p-4 bg-white round-card shadow">
+                <h3 class="font-semibold">Quick actions</h3>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                  <button class="p-3 rounded-lg bg-green-600 text-white font-semibold" id="actionPay">Make Payment</button>
+                  <button class="p-3 rounded-lg bg-white border" id="actionTopup">Top up bank (mock)</button>
+                  <button class="p-3 rounded-lg bg-white border" id="actionSimulateReturns">Simulate daily growth</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Transactions -->
+            <div data-content="history" class="hidden">
+              <h3 class="font-semibold mb-3">NSI Transaction history</h3>
+              <div id="historyList" class="space-y-3 max-h-72 overflow-y-auto"></div>
+            </div>
+
+            <!-- Investments -->
+            <div data-content="invest" class="hidden">
+              <h3 class="font-semibold mb-3">NSI Investment Wallet & Returns</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="p-4 bg-white round-card shadow">
+                  <h4 class="font-medium">NSI Details</h4>
+                  <p class="small-muted mt-2">We simulate an annual return (APY) which compounds daily for deposits stored in the NSI Investment Wallet.</p>
+                  <div class="mt-3">
+                    <label class="small-muted text-xs">Set simulated APY</label>
+                    <div class="flex items-center mt-2 gap-2">
+                      <input id="apyInput" type="number" step="0.1" value="5" class="p-2 border rounded-lg" />
+                      <button id="setApy" class="p-2 bg-green-600 text-white rounded-lg">Apply</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="p-4 bg-white round-card shadow">
+                  <h4 class="font-medium">NSI Projected growth (mock)</h4>
+                  <div class="mt-2 small-muted">Click "Simulate daily growth" on Dashboard to apply one day of growth to existing principal (for demo).</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Profile -->
+            <div data-content="profile" class="hidden">
+              <h3 class="font-semibold">Profile</h3>
+              <div class="mt-3">
+                <label class="small-muted text-xs">User name</label>
+                <div id="profileName" class="font-medium">--</div>
+              </div>
+              <div class="mt-3">
+                <label class="small-muted text-xs">Stored in LocalStorage</label>
+                <div class="small-muted">This NSI prototype stores all data locally. No real transactions are performed.</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- footer card: transaction quick list -->
+        <div class="mt-4 p-4 bg-white round-card shadow">
+          <div class="flex items-center justify-between">
+            <div class="font-semibold">Recent NSI activity</div>
+            <div class="small-muted">All demo / mock</div>
+          </div>
+          <div id="recentActivity" class="mt-3 space-y-2"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- modal for payment -->
+    <div id="modal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-40 p-6">
+      <div class="bg-white round-card w-full max-w-md p-6 shadow">
+        <h3 class="font-semibold mb-3">Make NSI payment</h3>
+        <div class="space-y-3">
+          <label class="small-muted text-xs">Pay to</label>
+          <select id="payToType" class="w-full p-3 border rounded-lg">
+            <option value="mobile">Mobile number</option>
+            <option value="bank">Bank account</option>
+            <option value="self">Self account</option>
+          </select>
+          <input id="payToTarget" class="w-full p-3 border rounded-lg" placeholder="Enter mobile/bank/UPI" />
+          <input id="payAmountModal" type="number" min="1" class="w-full p-3 border rounded-lg" placeholder="Amount ₹" />
+          <div class="flex items-center justify-between">
+            <div class="small-muted">Round to</div>
+            <select id="modalRoundTo" class="p-2 border rounded-lg">
+              <option value="10">₹10</option>
+              <option value="50">₹50</option>
+            </select>
+          </div>
+          <div class="flex justify-end gap-2 mt-4">
+            <button id="modalCancel" class="px-4 py-2 rounded-lg border">Cancel</button>
+            <button id="modalSubmit" class="px-4 py-2 rounded-lg bg-green-600 text-white">Confirm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIN modal -->
+    <div id="pinModal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-40 p-6">
+      <div class="bg-white round-card w-full max-w-sm p-6 shadow">
+        <h3 id="pinModalTitle" class="font-semibold mb-2">Enter PIN</h3>
+        <p id="pinModalNote" class="small-muted text-xs mb-3">For security, enter your 4-digit PIN to confirm the NSI transaction.</p>
+        <input id="pinInput" maxlength="4" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="4-digit PIN" class="w-full p-3 border rounded-lg mb-3 text-lg tracking-widest" />
+        <div class="flex items-center justify-between">
+          <button id="pinCancel" class="px-4 py-2 rounded-lg border">Cancel</button>
+          <button id="pinSubmit" class="px-4 py-2 rounded-lg bg-green-600 text-white">Submit</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- New modal for paying from spare change -->
+    <div id="sparePaymentModal" class="fixed inset-0 hidden items-center justify-center bg-black bg-opacity-40 p-6">
+      <div class="bg-white round-card w-full max-w-md p-6 shadow">
+        <h3 class="font-semibold mb-3">NSI - Pay from Spare Change</h3>
+        <div class="space-y-3">
+          <label class="small-muted text-xs">Pay to</label>
+          <select id="sparePayToType" class="w-full p-3 border rounded-lg">
+            <option value="mobile">Mobile number</option>
+            <option value="bank">Bank account</option>
+            <option value="self">Self account</option>
+          </select>
+          <input id="sparePayToTarget" class="w-full p-3 border rounded-lg" placeholder="Enter mobile/bank/UPI" />
+          <div class="flex items-center justify-between mt-2 p-3 bg-green-50 rounded-lg">
+            <div class="small-muted">Amount to pay</div>
+            <div class="font-semibold text-green-700">₹100</div>
+          </div>
+          <div class="flex items-center justify-between mt-2 p-3 bg-blue-50 rounded-lg">
+            <div class="small-muted">Source</div>
+            <div class="font-semibold text-blue-700">NSI Spare Change Savings</div>
+          </div>
+          <div class="flex justify-end gap-2 mt-4">
+            <button id="spareModalCancel" class="px-4 py-2 rounded-lg border">Cancel</button>
+            <button id="spareModalSubmit" class="px-4 py-2 rounded-lg bg-green-600 text-white">Pay ₹100</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+// ----------------------
+// LocalStorage model
+// ----------------------
+const STORAGE_KEY = 'nano_seed_investment_v1';
+const defaultState = {
+  user: null,
+  bankBalance: 2000.00,
+  principal: 0.00,
+  apy: 5.0,
+  transactions: [],
+  pin: null
+};
+
+function loadState(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw) return structuredClone(defaultState);
+  try{ 
+    const s = JSON.parse(raw); 
+    return Object.assign(structuredClone(defaultState), s); 
+  } catch(e){ 
+    return structuredClone(defaultState); 
+  }
+}
+
+function saveState(s){ 
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); 
+}
+
+let state = loadState();
+
+// helpers
+function fmt(v){ return '₹' + Number(v).toFixed(2); }
+function nowTs(){ return new Date().toISOString(); }
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+// ui refs
+const bankBalanceEl = document.getElementById('bankBalance');
+const savingsTotalEl = document.getElementById('savingsTotal');
+const principalEl = document.getElementById('principal');
+const returnsEl = document.getElementById('returns');
+const apyDisplay = document.getElementById('apyDisplay');
+const welcomeEl = document.getElementById('welcome');
+const smallTag = document.getElementById('smallTag');
+const payFromSpareContainer = document.getElementById('payFromSpareContainer');
+const payFromSpareBtn = document.getElementById('payFromSpareBtn');
+
+// PIN modal refs
+const pinModal = document.getElementById('pinModal');
+const pinInput = document.getElementById('pinInput');
+const pinModalTitle = document.getElementById('pinModalTitle');
+const pinModalNote = document.getElementById('pinModalNote');
+const pinSubmit = document.getElementById('pinSubmit');
+const pinCancel = document.getElementById('pinCancel');
+
+// Payment modal refs
+const modal = document.getElementById('modal');
+const sparePaymentModal = document.getElementById('sparePaymentModal');
+
+// ----------------------
+// UI refresh
+// ----------------------
+function refreshUI(){
+  bankBalanceEl.textContent = fmt(state.bankBalance);
+  savingsTotalEl.textContent = fmt(state.principal);
+  principalEl.textContent = fmt(state.principal);
+  apyDisplay.textContent = state.apy + '%';
+
+  // Show/hide pay from spare change button based on available funds
+  if (state.principal >= 100) {
+    payFromSpareContainer.style.display = 'block';
+    payFromSpareBtn.innerHTML = `Pay ₹100 from NSI Savings<br><small class="text-green-500">Available: ${fmt(state.principal)}</small>`;
+  } else {
+    payFromSpareContainer.style.display = 'none';
+  }
+
+  // calculate returns (simulate daily compounding)
+  let totalValue = 0;
+  let totalPrincipal = 0;
+  const dailyRate = Math.pow(1 + state.apy/100, 1/365) - 1;
+  state.transactions.forEach(t => {
+    totalPrincipal += Number(t.saved);
+    const days = Math.max(0, Math.floor((Date.now() - new Date(t.ts)) / (1000*60*60*24)));
+    const val = Number(t.saved) * Math.pow(1 + dailyRate, days);
+    totalValue += val;
+  });
+  const estReturns = totalValue - totalPrincipal;
+  returnsEl.textContent = fmt(estReturns);
+  document.getElementById('totalPaymentsCount').textContent = state.transactions.length;
+  document.getElementById('principalCount').textContent = fmt(totalPrincipal);
+  document.getElementById('totalValue').textContent = fmt(totalValue);
+  
+  if(state.user){ 
+    welcomeEl.textContent = 'Hi, ' + state.user.name; 
+    smallTag.textContent = 'NSI Prototype account'; 
+    document.getElementById('profileName').textContent = state.user.name; 
+  } else { 
+    welcomeEl.textContent = 'Welcome'; 
+    smallTag.textContent = 'Not signed in'; 
+    document.getElementById('profileName').textContent = '--'; 
+  }
+
+  // history & recent
+  const historyList = document.getElementById('historyList'); 
+  historyList.innerHTML = '';
+  const recent = document.getElementById('recentActivity'); 
+  recent.innerHTML = '';
+  
+  state.transactions.slice().reverse().forEach(t => {
+    const el = document.createElement('div'); 
+    el.className = 'p-3 bg-gray-50 rounded-lg';
+    el.innerHTML = `
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="font-medium">${t.type}</div>
+          <div class="small-muted text-xs">${new Date(t.ts).toLocaleString()}</div>
+        </div>
+        <div class="text-right">
+          <div>${fmt(t.amount)}</div>
+          <div class="${t.saved >= 0 ? 'text-green-700' : 'text-red-600'} font-semibold">
+            ${t.saved >= 0 ? 'Saved' : 'Used'} ${fmt(Math.abs(t.saved))}
+          </div>
+        </div>
+      </div>`;
+    historyList.appendChild(el);
+    
+    const r = document.createElement('div'); 
+    r.className = 'flex items-center justify-between'; 
+    r.innerHTML = `
+      <div class="small-muted text-xs">${t.type} • ${new Date(t.ts).toLocaleDateString()}</div>
+      <div class="font-semibold ${t.saved >= 0 ? 'text-green-600' : 'text-red-600'}">${fmt(t.saved)}</div>`;
+    recent.appendChild(r);
+  });
+
+  updateChart();
+}
+
+// ----------------------
+// Round-up logic
+// ----------------------
+function roundUp(amount, to){
+  const n = Number(to);
+  const rounded = Math.ceil(amount / n) * n;
+  const saved = +(rounded - amount).toFixed(2);
+  return {rounded, saved};
+}
+
+function addTransaction(type, amount, rounded, saved){
+  const tx = {
+    id: uid(), 
+    ts: nowTs(), 
+    type, 
+    amount: Number(amount), 
+    rounded: Number(rounded), 
+    saved: Number(saved)
+  };
+  state.transactions.push(tx);
+  state.principal = +(state.principal + Number(saved)).toFixed(2);
+  state.bankBalance = +(state.bankBalance - Number(amount)).toFixed(2);
+  saveState(state);
+  refreshUI();
+}
+
+// ----------------------
+// PIN flow (modal-based)
+// returns a Promise<boolean>
+// ----------------------
+function openPinModal(titleText, noteText, requireExistingPin = true){
+  return new Promise((resolve) => {
+    pinModalTitle.textContent = titleText || 'Enter PIN';
+    pinModalNote.textContent = noteText || 'Enter your 4-digit PIN to confirm the NSI transaction.';
+    pinInput.value = '';
+    pinModal.classList.remove('hidden');
+    pinInput.focus();
+
+    function cleanup(){
+      pinModal.classList.add('hidden');
+      pinSubmit.removeEventListener('click', onSubmit);
+      pinCancel.removeEventListener('click', onCancel);
+      pinInput.removeEventListener('keydown', onKey);
+    }
+    
+    function onSubmit(){
+      const val = (pinInput.value || '').trim();
+      if(val.length !== 4 || !/^\d{4}$/.test(val)){ 
+        alert('Enter a valid 4-digit PIN.'); 
+        return; 
+      }
+      // if no PIN exists, set it
+      if(!state.pin && !requireExistingPin){
+        state.pin = val;
+        saveState(state);
+        cleanup();
+        resolve(true);
+        return;
+      }
+      // verify existing
+      if(state.pin && val === state.pin){
+        cleanup();
+        resolve(true);
+      } else {
+        alert('Incorrect PIN.');
+        // keep modal open for retry
+      }
+    }
+    
+    function onCancel(){ cleanup(); resolve(false); }
+    function onKey(e){ if(e.key === 'Enter') onSubmit(); }
+
+    pinSubmit.addEventListener('click', onSubmit);
+    pinCancel.addEventListener('click', onCancel);
+    pinInput.addEventListener('keydown', onKey);
+  });
+}
+
+// verifyPin used by payment flows
+async function verifyPinForTransaction(){
+  // if user has no PIN yet, ask them to set one first
+  if(!state.pin){
+    const ok = await openPinModal('Set your 4-digit PIN', 'You do not have a PIN yet. Set a 4-digit PIN to secure NSI transactions below.', false);
+    return ok;
+  }
+  // otherwise ask to enter existing PIN
+  const ok = await openPinModal('Enter PIN', 'Enter your 4-digit PIN to confirm this NSI transaction.');
+  return ok;
+}
+
+// ----------------------
+// QUICK PAY - Simple payment with round-up
+// ----------------------
+document.getElementById('payNow').addEventListener('click', async () => {
+  const val = Number(document.getElementById('quickAmount').value);
+  if(!val || val <= 0){ 
+    alert('Please enter a valid amount (e.g., 243)'); 
+    return; 
+  }
+  
+  const verified = await verifyPinForTransaction();
+  if(!verified) return;
+  
+  const to = Number(document.getElementById('roundTo').value);
+  const {rounded, saved} = roundUp(val, to);
+  
+  addTransaction('NSI Quick Pay', val, rounded, saved);
+  document.getElementById('quickAmount').value = '';
+  
+  alert(`NSI Payment successful!\nPaid: ${fmt(val)}\nRounded to: ${fmt(rounded)}\nSaved change: ${fmt(saved)}`);
+});
+
+// ----------------------
+// PAY FROM SPARE CHANGE
+// ----------------------
+payFromSpareBtn.addEventListener('click', () => {
+  if (state.principal < 100) {
+    alert('You need at least ₹100 in NSI spare change to use this feature.');
+    return;
+  }
+  sparePaymentModal.classList.remove('hidden');
+  document.getElementById('sparePayToType').value = 'mobile';
+  document.getElementById('sparePayToTarget').value = '';
+});
+
+document.getElementById('spareModalCancel').addEventListener('click', () => {
+  sparePaymentModal.classList.add('hidden');
+});
+
+document.getElementById('spareModalSubmit').addEventListener('click', async () => {
+  const typeMap = {
+    mobile: 'To mobile number', 
+    bank: 'To bank account', 
+    self: 'To self account'
+  };
+  const type = document.getElementById('sparePayToType').value;
+  const target = document.getElementById('sparePayToTarget').value;
+  
+  if(!target) {
+    alert('Please enter recipient details');
+    return;
+  }
+
+  // Verify PIN before processing payment
+  const verified = await verifyPinForTransaction();
+  if(!verified) return;
+
+  // Deduct ₹100 from principal and record transaction
+  state.principal = +(Number(state.principal) - 100).toFixed(2);
+  state.transactions.push({
+    id: uid(), 
+    ts: nowTs(), 
+    type: 'NSI Payment from Spare Change • ' + target, 
+    amount: 100, 
+    rounded: 100, 
+    saved: -100
+  });
+  saveState(state);
+  refreshUI();
+  
+  sparePaymentModal.classList.add('hidden');
+  alert('✅ NSI Payment of ₹100 from spare change completed successfully!\nRecipient: ' + target);
+});
+
+// ----------------------
+// Other payment actions
+// ----------------------
+document.querySelectorAll('.action-btn').forEach(b => b.addEventListener('click', () => openModal(b.dataset.action)));
+
+function openModal(action){
+  modal.classList.remove('hidden');
+  document.getElementById('payToType').value = action === 'to-bank' ? 'bank' : (action === 'to-self' ? 'self' : 'mobile');
+  document.getElementById('payToTarget').value = '';
+  document.getElementById('payAmountModal').value = '';
+}
+
+document.getElementById('modalCancel').addEventListener('click', () => modal.classList.add('hidden'));
+
+document.getElementById('modalSubmit').addEventListener('click', async () => {
+  const typeMap = {
+    mobile: 'To mobile number', 
+    bank: 'To bank account', 
+    self: 'To self account'
+  };
+  const type = document.getElementById('payToType').value;
+  const target = document.getElementById('payToTarget').value;
+  const amount = Number(document.getElementById('payAmountModal').value);
+  const to = Number(document.getElementById('modalRoundTo').value);
+  
+  if(!amount || amount <= 0){ 
+    alert('Enter payment amount'); 
+    return; 
+  }
+  
+  if(!target) {
+    alert('Please enter recipient details');
+    return;
+  }
+
+  // Verify PIN before actually making transaction
+  const verified = await verifyPinForTransaction();
+  if(!verified) return;
+
+  const {rounded, saved} = roundUp(amount, to);
+  addTransaction('NSI ' + typeMap[type] + ' • ' + target, amount, rounded, saved);
+  modal.classList.add('hidden');
+  
+  alert(`NSI Payment to ${target} successful!\nAmount: ${fmt(amount)}\nSaved change: ${fmt(saved)}`);
+});
+
+// ----------------------
+// Other controls
+// ----------------------
+document.getElementById('checkBalanceBtn').addEventListener('click', () => {
+  alert(`💳 Bank balance: ${fmt(state.bankBalance)}\n💰 NSI Investment principal: ${fmt(state.principal)}\n📈 Estimated returns: ${returnsEl.textContent}`);
+});
+
+const signBtn = document.getElementById('signBtn');
+signBtn.addEventListener('click', () => {
+  if(state.user){
+    if(confirm('Sign out from NSI?')){ 
+      state.user = null; 
+      saveState(state); 
+      refreshUI(); 
+    }
+  } else {
+    const name = prompt('Enter your name for NSI demo:');
+    if(name){ 
+      state.user = {name}; 
+      saveState(state); 
+      refreshUI(); 
+    }
+  }
+});
+
+document.getElementById('setApy').addEventListener('click', () => {
+  const v = Number(document.getElementById('apyInput').value);
+  if(!v || v < 0){ alert('Enter valid APY'); return; }
+  state.apy = v; 
+  saveState(state); 
+  refreshUI();
+  alert(`NSI APY set to ${v}%`);
+});
+
+document.getElementById('actionSimulateReturns').addEventListener('click', () => {
+  if(state.principal <= 0){ 
+    alert('No NSI principal to grow yet. Make some payments first!'); 
+    return; 
+  }
+  const dailyRate = Math.pow(1 + state.apy/100, 1/365) - 1;
+  const interest = +(state.principal * dailyRate).toFixed(2);
+  if(interest <= 0){ 
+    alert('Interest is negligible. Try setting larger APY for demo.'); 
+    return; 
+  }
+  state.transactions.push({
+    id: uid(), 
+    ts: nowTs(), 
+    type: 'NSI Simulated returns', 
+    amount: 0, 
+    rounded: 0, 
+    saved: 0, 
+    interest: interest
+  });
+  saveState(state); 
+  refreshUI();
+  alert('Applied one day of NSI simulated returns: ' + fmt(interest));
+});
+
+document.getElementById('actionPay').addEventListener('click', () => {
+  openModal('to-mobile');
+});
+
+document.getElementById('actionTopup').addEventListener('click', () => {
+  state.bankBalance += 1000;
+  saveState(state);
+  refreshUI();
+  alert('Added ₹1000 to bank balance (NSI demo)');
+});
+
+// Tab switching
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.classList.remove('tab-active'));
+  t.classList.add('tab-active');
+  const target = t.dataset.tab;
+  document.querySelectorAll('[data-content]').forEach(c => c.classList.add('hidden'));
+  document.querySelector(`[data-content="${target}"]`).classList.remove('hidden');
+}));
+
+// ----------------------
+// Chart: bar chart for daily savings
+// ----------------------
+let chart;
+function buildChart(){
+  const ctx = document.getElementById('savingsChart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: { 
+      labels: [], 
+      datasets: [{ 
+        label: 'NSI Daily saved (₹)', 
+        data: [], 
+        backgroundColor: '#0bb16a' 
+      }] 
+    },
+    options: { 
+      responsive: true, 
+      maintainAspectRatio: false,
+      scales: { 
+        y: { 
+          beginAtZero: true 
+        } 
+      }, 
+      plugins: { 
+        legend: { 
+          display: false 
+        } 
+      } 
+    }
+  });
+}
+
+function updateChart(){
+  if(!chart) return;
+  const map = {};
+  state.transactions.forEach(t => {
+    const date = new Date(t.ts).toLocaleDateString();
+    map[date] = (map[date] || 0) + Number(t.saved || 0);
+  });
+  const labels = Object.keys(map).sort((a,b) => new Date(a) - new Date(b));
+  const data = labels.map(l => +map[l].toFixed(2));
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = data;
+  chart.update();
+}
+
+document.getElementById('savingsChart').parentElement.style.height = '200px';
+buildChart();
+
+// initial render
+refreshUI();
+
+// Debug helpers
+window.__NSI = { state, saveState, refreshUI };
+console.log('Nano Seed Investment (NSI) Prototype loaded! Use __NSI for debugging.');
+
+</script>
+</body>
+</html>
